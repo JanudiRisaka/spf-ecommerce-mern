@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useStripe } from '@stripe/react-stripe-js';
+import { stripePromise } from '@/lib/stripe';
 import { useCartStore } from '@/store/cartStore';
 import { useAuthStore } from '@/store/authStore';
 import { createOrder } from '@/api/orderApi';
@@ -96,7 +97,7 @@ export default function OrderCompletePage() {
   }, [stripe, searchParams, token]); // Dependencies for the effect
 
   // --- RENDER LOGIC (No changes needed) ---
-  if (status === 'loading') {
+  if (stripePromise && status === 'loading') {
     return (
         <div className="flex flex-col items-center justify-center min-h-screen text-center">
             <Loader2 className="h-12 w-12 animate-spin mb-4" />
@@ -106,12 +107,12 @@ export default function OrderCompletePage() {
     );
   }
 
-  if (status === 'error') {
+  if (!stripePromise || status === 'error') {
     return (
         <div className="flex flex-col items-center justify-center min-h-screen text-center">
             <XCircle className="h-16 w-16 text-red-500 mb-4" />
             <h1 className="text-3xl font-bold text-red-600 mb-2">Order Failed</h1>
-            <p className="text-muted-foreground mb-6">{message}</p>
+            <p className="text-muted-foreground mb-6">{stripePromise ? message : 'Checkout is disabled. A Stripe test publishable key is required.'}</p>
             <Button asChild><Link to="/cart">Return to Cart</Link></Button>
         </div>
     );

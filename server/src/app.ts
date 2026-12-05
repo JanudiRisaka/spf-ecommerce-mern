@@ -35,18 +35,9 @@ app.get('/api/v1', (_req, res) => {
 
 // middleware (once each)
 app.use(express.json());
-const allowed = [
-  'http://localhost:5173',
-  process.env.CLIENT_URL!, // your prod client URL, e.g. https://spf-client.vercel.app
-];
+const allowedOrigins = new Set(['http://localhost:5173', process.env.CLIENT_URL]);
 app.use(cors({
-  origin: (origin, cb) => {
-    if (!origin) return cb(null, true);
-    const ok =
-      allowed.includes(origin) ||
-      /^https:\/\/<YOUR-CLIENT-PROJECT>-.*\.vercel\.app$/.test(origin); // ← replace
-    cb(ok ? null : new Error('Not allowed by CORS'), ok);
-  },
+  origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin)),
   credentials: true,
 }));
 app.use(helmet({
@@ -65,15 +56,15 @@ app.use(helmet({
 
 // Lazy DB only for /api/v1/*
 const api = Router();
-let dbReady: Promise<any> | null = null;
-api.use(async (_req, _res, next) => {
+api.use(async (_req, res, next) => {
   try {
-    if (!dbReady) dbReady = connectDB();
-    await dbReady;
-    next();
-  } catch (e) {
-    next(e);
+    await connectDB();
+  } catch (error) {
+    console.error('Database unavailable:', error instanceof Error ? error.message : error);
+    res.status(503).json({ message: 'Database unavailable. Check the server configuration.' });
+    return;
   }
+  next();
 });
 
 // DB-backed routes

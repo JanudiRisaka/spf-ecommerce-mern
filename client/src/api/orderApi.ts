@@ -1,7 +1,8 @@
+import { apiUrl } from '@/lib/api';
 import axios from 'axios';
 import { IOrder } from '@/types';
 
-const API_URL = '/api/v1/orders';
+const API_URL = apiUrl('/api/v1/orders');
 
 export const getOrders = async (token: string): Promise<IOrder[]> => {
   try {

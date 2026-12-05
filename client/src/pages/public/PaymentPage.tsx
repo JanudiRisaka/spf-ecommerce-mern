@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { Elements } from '@stripe/react-stripe-js';
-import { loadStripe, StripeElementsOptions } from '@stripe/stripe-js';
+import { StripeElementsOptions } from '@stripe/stripe-js';
+import { stripePromise } from '@/lib/stripe';
+import { apiUrl } from '@/lib/api';
 import CheckoutForm from '@/components/public/CheckoutForm';
 import { useCartStore } from '@/store/cartStore';
 import { useAuthStore } from '@/store/authStore';
@@ -14,10 +16,9 @@ import { Button } from '@/components/ui/button';
 import { CreditCard } from 'lucide-react';
 import { DummyCard } from '@/components/public/DummyCard';  // <-- Correct import
 
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
-
 export default function PaymentPage() {
   const [clientSecret, setClientSecret] = useState('');
+  const [paymentError, setPaymentError] = useState('');
   const { getCartTotal, getTotalItems } = useCartStore();
   const token = useAuthStore((state) => state.token);
   const hasHydrated = useAuthStore((state) => state._hasHydrated);
@@ -31,25 +32,33 @@ export default function PaymentPage() {
   // State to control DummyCard dialog visibility
   const [showDummyCard, setShowDummyCard] = useState(false);
 
-useEffect(() => {
-  if (!hasHydrated || !token || finalTotal <= 0) return;
+  useEffect(() => {
+    if (!stripePromise || !hasHydrated || !token || totalItems === 0) return;
 
-  const createIntent = async () => {
-    try {
-      const response = await axios.post(
-        '/api/v1/payment/create-payment-intent',
-        { amount: Math.round(finalTotal * 100) },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setClientSecret(response.data.clientSecret);
-    } catch (error) {
-      console.error("Failed to create payment intent:", error);
-    }
-  };
+    const controller = new AbortController();
+    setClientSecret('');
+    setPaymentError('');
+    axios.post<{ clientSecret: string }>(
+      apiUrl('/api/v1/payment/create-payment-intent'),
+      { amount: Math.round(finalTotal * 100) },
+      { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal }
+    ).then(({ data }) => {
+      if (!controller.signal.aborted) setClientSecret(data.clientSecret);
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      setPaymentError(axios.isAxiosError(error) && error.response?.status === 503
+        ? 'Checkout is unavailable. Check the API and Stripe test configuration.'
+        : 'Could not start checkout. Please return to your cart and try again.');
+    });
 
-  createIntent();
-}, [hasHydrated, token, finalTotal]);
+    return () => controller.abort();
+  }, [hasHydrated, token, finalTotal, totalItems]);
 
+  const checkoutMessage = !stripePromise
+    ? 'Checkout is disabled. A Stripe test publishable key is required.'
+    : hasHydrated && (!token || totalItems === 0)
+      ? 'Sign in and add products to your cart to check out.'
+      : paymentError;
 
   const appearance = { theme: 'stripe' as const };
   const options: StripeElementsOptions = { clientSecret, appearance };
@@ -75,7 +84,9 @@ useEffect(() => {
         {/* Payment Form */}
         <div>
           <h2 className="text-2xl font-semibold mb-4">Payment Details</h2>
-          {clientSecret ? (
+          {checkoutMessage ? (
+            <p role="status">{checkoutMessage}</p>
+          ) : clientSecret ? (
             <Elements options={options} stripe={stripePromise} key={clientSecret}>
               <CheckoutForm />
             </Elements>

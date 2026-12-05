@@ -13,7 +13,8 @@ import { LoadingPage } from '@/components/shared/LoadingPage';
 export default function ProductsPage() {
   // --- STATE MANAGEMENT FOR REAL DATA ---
   const [allProducts, setAllProducts] = useState<IProduct[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true); // <-- 2. ADD loading state
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // --- FILTER STATE (No change needed) ---
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -36,7 +37,7 @@ export default function ProductsPage() {
         }
       } catch (error) {
         console.error("Failed to load products on page", error);
-        // Optionally set an error state here
+        setLoadFailed(true);
       } finally {
         setIsLoading(false);
       }
@@ -74,6 +75,14 @@ export default function ProductsPage() {
   // --- RENDER LOGIC ---
   if (isLoading) {
     return <LoadingPage />; // <-- 5. ADD loading state check
+  }
+
+  if (loadFailed) {
+    return (
+      <p role="alert" className="container mx-auto px-4 py-8">
+        The catalog could not be loaded. Please try again.
+      </p>
+    );
   }
 
   return (

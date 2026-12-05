@@ -1,3 +1,4 @@
+import { apiUrl } from '@/lib/api';
 import axios from 'axios';
 
 interface ChatbotResponse {
@@ -6,7 +7,7 @@ interface ChatbotResponse {
 
 export const sendMessageToBot = async (message: string): Promise<ChatbotResponse> => {
   try {
-    const response = await axios.post('/api/v1/chatbot/message', { message });
+    const response = await axios.post(apiUrl('/api/v1/chatbot/message'), { message });
     return response.data;
   } catch (error) {
     console.error("Error sending message to bot:", error);

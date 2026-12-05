@@ -3,9 +3,6 @@
 import { Request, Response } from 'express';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GEMINI_API_KEY!);
-const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash"});
-
 const SYSTEM_PROMPT = `
   You are a friendly and helpful customer service assistant for "Shakthi Picture Framing".
   Your knowledge is limited to the following information. Do not answer questions outside this scope. If you don't know, politely refer the user to the contact form.
@@ -18,13 +15,20 @@ const SYSTEM_PROMPT = `
 
 // --- FIX 1: Adjusted the return type annotation ---
 export const getChatbotResponse = async (req: Request, res: Response): Promise<Response | void> => {
-  const { message } = req.body;
+  const { message } = req.body ?? {};
 
-  if (!message) {
+  if (typeof message !== 'string' || !message.trim()) {
     return res.status(400).json({ error: 'Message is required.' });
   }
 
+  const apiKey = process.env.GOOGLE_GEMINI_API_KEY;
+  const modelName = process.env.GOOGLE_GEMINI_MODEL;
+  if (!apiKey || !modelName) {
+    return res.status(503).json({ error: 'The chatbot is disabled until Gemini is configured.' });
+  }
+
   try {
+    const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: modelName });
     const chat = model.startChat({
         history: [{ role: "user", parts: [{ text: SYSTEM_PROMPT }] }, { role: "model", parts: [{ text: "Understood. I will act as a helpful assistant for Shakthi Picture Framing." }] }],
         generationConfig: { temperature: 0.5, maxOutputTokens: 150 },

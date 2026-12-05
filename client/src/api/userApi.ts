@@ -1,9 +1,10 @@
+import { apiUrl } from '@/lib/api';
 // ----------------- START OF CORRECTED userApi.ts -----------------
 // client/src/api/userApi.ts
 import axios from 'axios';
 import { User } from '@/types';
 import { PasswordChangeData } from '@/types'; // Ensure this import matches your types file
-const API_URL = '/api/v1/users';
+const API_URL = apiUrl('/api/v1/users');
 
 // --- For Admin Panel ---
 export const getUsers = async (token: string): Promise<User[]> => {
@@ -73,7 +74,7 @@ export const onChangePassword = async (
   { currentPassword, newPassword }: PasswordChangeData,
   token: string
 ): Promise<void> => {
-  const response = await fetch('/api/v1/users/change-password', {
+  const response = await fetch(`${API_URL}/change-password`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

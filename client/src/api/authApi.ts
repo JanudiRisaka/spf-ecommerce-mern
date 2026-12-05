@@ -1,8 +1,9 @@
+import { apiUrl } from '@/lib/api';
 // client/src/api/authApi.ts
 import axios from 'axios';
 import { User } from '@/types';
 
-const API_URL = '/api/v1/auth';
+const API_URL = apiUrl('/api/v1/auth');
 
 // --- Interfaces for data shapes ---
 interface RegisterData {

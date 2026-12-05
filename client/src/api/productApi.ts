@@ -1,10 +1,11 @@
+import { apiUrl } from '@/lib/api';
 // client/src/api/productApi.ts
 import axios from 'axios';
 import { IProduct } from '@/types';
 
 // The base URL will be proxied by Vite to your backend server
-const API_URL = '/api/v1/products';
-const UPLOAD_API_URL = '/api/v1/upload';
+const API_URL = apiUrl('/api/v1/products');
+const UPLOAD_API_URL = apiUrl('/api/v1/upload');
 
 export const uploadImage = async (imageFile: File, token: string): Promise<string> => {
   const formData = new FormData();
@@ -25,15 +26,9 @@ export const uploadImage = async (imageFile: File, token: string): Promise<strin
   }
 };
 
-// Fetches all products from the backend API.
 export const getProducts = async (): Promise<IProduct[]> => {
-  try {
-    const response = await axios.get(API_URL); // Now this line will work
-    return response.data.data || [];
-  } catch (error) {
-    console.error("Failed to fetch products:", error);
-    return [];
-  }
+  const { data } = await axios.get<{ data: IProduct[] }>(API_URL);
+  return data.data;
 };
 
 export const getLatestProducts = async (limit = 4): Promise<IProduct[]> => {
@@ -64,7 +59,7 @@ export const deleteProduct = async (productId: string, token: string): Promise<v
 // Fetches a single product by its ID.
 export const getProductById = async (productId: string): Promise<IProduct> => {
   try {
-    const response = await axios.get(`/api/v1/products/${productId}`);
+    const response = await axios.get(`${API_URL}/${productId}`);
     return response.data.data;
 
   } catch (error) {

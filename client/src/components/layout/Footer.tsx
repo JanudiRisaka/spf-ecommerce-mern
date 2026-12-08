@@ -86,13 +86,13 @@ export default function Footer() {
               <div className="flex items-center space-x-3">
                 <MapPin className="h-5 w-5 text-primary flex-shrink-0" />
                 <span className="text-gray-300">
-                  33A 5th Ln, Colombo 00300,<br />
+                  No. 42, Temple Road, Kandy,<br />
                   Sri Lanka.
                 </span>
               </div>
               <div className="flex items-center space-x-3">
                 <Phone className="h-5 w-5 text-primary flex-shrink-0" />
-                <span className="text-gray-300">+94 7593 62837</span>
+                <span className="text-gray-300">077 000 0000</span>
               </div>
               <div className="flex items-center space-x-3">
                 <Mail className="h-5 w-5 text-primary flex-shrink-0" />

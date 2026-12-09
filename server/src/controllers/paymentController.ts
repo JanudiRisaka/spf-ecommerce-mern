@@ -16,12 +16,17 @@ export const createPaymentIntent = async (req: Request, res: Response) => {
 
   try {
     const stripe = new Stripe(key);
-    const paymentIntent = await stripe.paymentIntents.create({
+    const paymentIntentParams = {
       amount: amount,
       currency: 'usd',
       automatic_payment_methods: {
         enabled: true,
       },
+      excluded_payment_method_types: ['cashapp'],
+    } satisfies Stripe.PaymentIntentCreateParams & { excluded_payment_method_types: 'cashapp'[] };
+    // This API version supports exclusions even though our SDK types predate the field.
+    const paymentIntent = await stripe.paymentIntents.create(paymentIntentParams, {
+      apiVersion: '2025-07-30.basil',
     });
 
     res.status(200).json({ clientSecret: paymentIntent.client_secret });

@@ -140,9 +140,9 @@ export default function CartPage() {
             </CardContent>
 
             <CardFooter className="flex flex-col space-y-3">
-              <Button className="w-full" size="lg">
-                <Link to="/shipping"> {/* <-- THIS IS THE CHANGE */}
-                  <CreditCard className="mr-2 h-4 w-4" />
+              <Button asChild className="w-full" size="lg">
+                <Link to="/shipping">
+                  <CreditCard aria-hidden="true" />
                   Proceed to Checkout
                 </Link>
               </Button>

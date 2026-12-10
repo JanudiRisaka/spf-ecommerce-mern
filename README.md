@@ -4,6 +4,12 @@ A MERN portfolio project for a picture framing shop. Customers can browse frames
 
 **Stack** — React, TypeScript, Vite, Tailwind CSS, Zustand, Express, Node.js, MongoDB, and Mongoose.
 
+## Website preview
+
+[![Shakthi Picture Framing storefront homepage](docs/screenshots/home.webp)](docs/SCREENSHOTS.md)
+
+[View the full screenshot gallery](docs/SCREENSHOTS.md) for the storefront, checkout, customer account, and admin area.
+
 ## Quick start
 
 Install Git and Node.js 24 with npm. Start local MongoDB, or have a connection string for a dedicated MongoDB Atlas demo database.

@@ -1,3 +1,5 @@
+import { Alert } from '@/components/ui/alert';
+import { requestErrorMessage } from '@/lib/requestErrorMessage';
 // ----------------- START OF FINAL, GUARANTEED CORRECTED FILE -----------------
 
 import { useEffect } from 'react';
@@ -14,8 +16,8 @@ import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 
 const profileSchema = z.object({
-  name: z.string().min(2, 'Name is required'),
-  email: z.string().email('A valid email is required'),
+  name: z.string().trim().min(2, 'Enter at least 2 characters for your name.'),
+  email: z.string().trim().email('A valid email is required'),
   password: z.string().min(6, 'Password must be at least 6 characters').optional().or(z.literal('')),
 });
 
@@ -52,7 +54,7 @@ export default function AdminProfilePage() {
 
   const onSubmit = async (data: ProfileFormData) => {
     if (!token) {
-      toast.error("Authentication session has expired.");
+      form.setError('root.serverError', { message: 'Your session expired. Sign in again to save your profile.' });
       return;
     }
     try {
@@ -67,8 +69,7 @@ export default function AdminProfilePage() {
       toast.success('Profile updated successfully!');
       form.reset({ ...updatedUser, password: '' });
     } catch (error) {
-      toast.error('Failed to update profile.');
-      console.error(error);
+      form.setError('root.serverError', { message: requestErrorMessage(error, 'Your profile could not be saved. Please try again.') });
     }
   };
 
@@ -79,7 +80,10 @@ export default function AdminProfilePage() {
         <CardHeader><CardTitle>Edit Your Details</CardTitle></CardHeader>
         <CardContent>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              {form.formState.errors.root?.serverError?.message && (
+                <Alert variant="destructive">{form.formState.errors.root.serverError.message}</Alert>
+              )}
               <FormField control={form.control} name="name" render={({ field }) => (
                 <FormItem><FormLabel>Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
               )} />

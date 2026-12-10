@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 // ----------------- START OF CORRECTED CartItem.tsx -----------------
 
 import { useState } from 'react';
@@ -45,6 +46,7 @@ export default function CartItem({ item }: CartItemProps) {
   const handleRemove = () => {
     // --- FIX 2: Use `item.product` instead of `item.productId` ---
     removeFromCart(item.product);
+    toast.success(`${item.name} removed from your cart.`);
   };
 
   const itemTotal = item.price * quantity;

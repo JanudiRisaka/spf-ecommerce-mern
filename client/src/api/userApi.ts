@@ -84,8 +84,10 @@ export const onChangePassword = async (
   });
 
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || 'Password change failed');
+    const errorData = await response.json().catch(() => null);
+    throw new Error(response.status < 500 && errorData?.message
+      ? errorData.message
+      : 'Your password could not be changed. Please try again.');
   }
 };
 

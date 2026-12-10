@@ -1,3 +1,5 @@
+import { toast } from 'sonner';
+import { requestErrorMessage } from '@/lib/requestErrorMessage';
 // ----------------- START OF FINAL FILE -----------------
 
 import { useState, useEffect, useMemo } from 'react';
@@ -32,7 +34,7 @@ export default function AdminProductsPage() {
       const data = await getProducts();
       setAllProducts(data);
     } catch (error) {
-      console.error("Failed to fetch products for admin page", error);
+      toast.error(requestErrorMessage(error, 'Could not load products. Please try again.'), { id: 'admin-products-load' });
     } finally {
       setIsLoading(false);
     }
@@ -47,11 +49,10 @@ export default function AdminProductsPage() {
       try {
         if (!token) throw new Error('Authentication token not found.');
         await deleteProduct(productId, token);
-        alert('Product deleted successfully!');
+        toast.success('Product deleted.');
         fetchProducts(); // Refresh the list after deletion
       } catch (error) {
-        alert('Failed to delete product.');
-        console.error(error);
+        toast.error(requestErrorMessage(error, 'Could not delete the product. Please try again.'));
       }
     }
   };

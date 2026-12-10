@@ -1,5 +1,9 @@
-import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { FieldError, fieldErrorProps } from '@/components/shared/FieldError';
+import { signInSchema, type SignInData } from '@/lib/authValidation';
 import { useNavigate, Link } from 'react-router-dom';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -9,29 +13,22 @@ import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const { login } = useAuthStore();
+  const login = useAuthStore((state) => state.login);
   const navigate = useNavigate();
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<SignInData>({
+    resolver: zodResolver(signInSchema),
+    defaultValues: { email: '', password: '' },
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError('');
-
+  const onSubmit = async ({ email, password }: SignInData) => {
     try {
       await login(email, password);
-      toast.success("Login successful! Welcome back.");
-      navigate('/'); // Redirect to home page after successful login
-    } catch (err: any) { // <-- CHANGE: Type 'err' as 'any' to access its properties
-      // --- THIS IS THE KEY CHANGE ---
-      // Display the specific error message from the API or a generic one
-      setError(err.message || 'Invalid email or password. Please try again.');
-    } finally {
-      setIsLoading(false);
+      toast.success('Signed in successfully.');
+      navigate('/');
+    } catch (error) {
+      setError('root.serverError', {
+        message: error instanceof Error ? error.message : 'Unable to sign in. Please try again.',
+      });
     }
   };
 
@@ -46,12 +43,10 @@ export default function LoginPage() {
             Please sign in to your account
           </CardDescription>
         </CardHeader>
-        <form onSubmit={handleSubmit}>
+        <form noValidate onSubmit={handleSubmit(onSubmit)}>
           <CardContent className="space-y-4">
-            {error && (
-              <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
-                {error}
-              </div>
+            {errors.root?.serverError?.message && (
+              <Alert variant="destructive">{errors.root.serverError.message}</Alert>
             )}
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
@@ -59,11 +54,12 @@ export default function LoginPage() {
                 id="email"
                 type="email"
                 placeholder="Enter your email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                {...register('email')}
+                {...fieldErrorProps('email', errors.email?.message)}
                 required
-                disabled={isLoading}
+                disabled={isSubmitting}
               />
+              <FieldError fieldId="email" message={errors.email?.message} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
@@ -71,20 +67,21 @@ export default function LoginPage() {
                 id="password"
                 type="password"
                 placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                {...register('password')}
+                {...fieldErrorProps('password', errors.password?.message)}
                 required
-                disabled={isLoading}
+                disabled={isSubmitting}
               />
+              <FieldError fieldId="password" message={errors.password?.message} />
             </div>
           </CardContent>
           <CardFooter className="flex flex-col space-y-4">
             <Button
               type="submit"
               className="w-full"
-              disabled={isLoading|| !email || !password}
+              disabled={isSubmitting}
             >
-              {isLoading ? (
+              {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Signing In...

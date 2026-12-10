@@ -1,3 +1,4 @@
+import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { apiUrl } from '@/lib/api';
 // client/src/api/authApi.ts
 import axios from 'axios';
@@ -26,8 +27,8 @@ export const registerUser = async (userData: RegisterData): Promise<AuthResponse
   try {
     const response = await axios.post(`${API_URL}/register`, userData);
     return response.data;
-  } catch (error: any) {
-    throw new Error(error.response?.data?.message || 'Registration failed');
+  } catch (error) {
+    throw new Error(requestErrorMessage(error, 'Unable to create your account right now. Please try again.'));
   }
 };
 
@@ -35,7 +36,7 @@ export const loginUser = async (credentials: LoginData): Promise<AuthResponse> =
   try {
     const response = await axios.post(`${API_URL}/login`, credentials);
     return response.data;
-  } catch (error: any) {
-    throw new Error(error.response?.data?.message || 'Login failed. Please check your credentials.');
+  } catch (error) {
+    throw new Error(requestErrorMessage(error, 'Unable to sign in right now. Please try again.'));
   }
 };

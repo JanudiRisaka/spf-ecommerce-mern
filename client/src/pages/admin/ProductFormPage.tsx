@@ -4,6 +4,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { Alert } from '@/components/ui/alert';
+import { requestErrorMessage } from '@/lib/requestErrorMessage';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,10 +21,10 @@ import { useAuthStore } from '@/store/authStore';
 import { createProduct, getProductById, updateProduct, uploadImage } from '@/api/productApi';
 
 const productSchema = z.object({
-  name: z.string().min(2, 'Product name must be at least 2 characters'),
-  description: z.string().min(10, 'Description must be at least 10 characters'),
-  price: z.coerce.number().positive('Price must be a positive number'),
-  category: z.string().min(1, 'Please enter a category'),
+  name: z.string().trim().min(2, 'Product name must be at least 2 characters'),
+  description: z.string().trim().min(10, 'Description must be at least 10 characters'),
+  price: z.coerce.number({ invalid_type_error: 'Enter a valid price.' }).positive('Enter a price greater than zero.'),
+  category: z.string().trim().min(1, 'Please enter a category'),
   stockStatus: z.enum(['In Stock', 'Out of Stock']),
 });
 
@@ -44,7 +46,7 @@ export default function ProductFormPage() {
     defaultValues: { name: '', description: '', price: 0, category: '', stockStatus: 'In Stock' },
   });
 
-  const { handleSubmit, formState: { isValid, isSubmitting }, reset, control } = form;
+  const { handleSubmit, formState: { errors, isSubmitting }, reset, control, setError, clearErrors } = form;
 
 useEffect(() => {
     // This 'if' block only runs on the edit page, not the 'new' page
@@ -74,10 +76,14 @@ useEffect(() => {
   };
 
   const onSubmit = async (data: ProductFormData) => {
+    if (existingImageUrls.length === 0 && newImageFiles.length === 0) {
+      setError('root.images', { message: 'Add at least one product image.' });
+      return;
+    }
     try {
-      if (!token) throw new Error("Authentication Error.");
+      if (!token) throw new Error('Your session expired. Sign in again to save the product.');
 
-      let finalImageUrls = [...existingImageUrls];
+      const finalImageUrls = [...existingImageUrls];
 
       if (newImageFiles.length > 0) {
         toast.info("Uploading new images... Please wait.");
@@ -85,11 +91,6 @@ useEffect(() => {
           newImageFiles.map(file => uploadImage(file, token))
         );
         finalImageUrls.push(...uploadedUrls);
-      }
-
-      if (finalImageUrls.length === 0) {
-        toast.error("A product must have at least one image.");
-        return;
       }
 
       const completeData = { ...data, images: finalImageUrls };
@@ -104,8 +105,7 @@ useEffect(() => {
       navigate('/admin/products');
 
     } catch (error) {
-      toast.error(`Error: Failed to save product.`);
-      console.error(error);
+      setError('root.serverError', { message: requestErrorMessage(error, 'The product could not be saved. Please try again.') });
     }
   };
 
@@ -142,7 +142,8 @@ useEffect(() => {
           <CardHeader><CardTitle className="text-2xl">Product Information</CardTitle></CardHeader>
           <CardContent>
             <Form {...form}>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+            <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+              {errors.root?.serverError?.message && <Alert variant="destructive">{errors.root.serverError.message}</Alert>}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   {/* Left Column */}
                   <div className="space-y-6">
@@ -252,7 +253,14 @@ useEffect(() => {
                             </div>
                         </div>
                       )}
-                      <ImageUploader files={newImageFiles} setFiles={setNewImageFiles} />
+                      <ImageUploader
+                        files={newImageFiles}
+                        setFiles={(files) => {
+                          setNewImageFiles(files);
+                          if (files.length > 0) clearErrors('root.images');
+                        }}
+                      />
+                      {errors.root?.images?.message && <p role="alert" className="text-sm text-red-700 mt-2">{errors.root.images.message}</p>}
                     </div>
                   </div>
                 </div>
@@ -260,7 +268,7 @@ useEffect(() => {
                 {/* Form Actions (no changes needed here) */}
                 <div className="flex items-center justify-end gap-4 pt-6 border-t">
                   <Button type="button" variant="outline" onClick={() => navigate('/admin/products')} disabled={isSubmitting}><X className="h-4 w-4 mr-2" /> Cancel</Button>
-                  <Button type="submit" disabled={!isValid || isSubmitting} className="min-w-[140px]">{isSubmitting ? 'Saving...' : <><Save className="h-4 w-4 mr-2" />{isEditing ? 'Update Product' : 'Create Product'}</>}</Button>
+                  <Button type="submit" disabled={isSubmitting} className="min-w-[140px]">{isSubmitting ? 'Saving...' : <><Save className="h-4 w-4 mr-2" />{isEditing ? 'Update Product' : 'Create Product'}</>}</Button>
                 </div>
               </form>
             </Form>

@@ -1,12 +1,13 @@
 // ----------------- START OF FINAL AdminLoginPage.tsx -----------------
 
-import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
+import { signInSchema, type SignInData } from '@/lib/authValidation';
+import { FieldError, fieldErrorProps } from '@/components/shared/FieldError';
 import { toast } from 'sonner';
 
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,15 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Shield, Loader2 } from 'lucide-react'; // Added Loader2
 import { useAuthStore } from '@/store/authStore'; // <-- 1. IMPORT our real auth store
 
-const loginSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
-  password: z.string().min(1, 'Password is required'),
-});
-
-type LoginForm = z.infer<typeof loginSchema>;
-
 export default function AdminLoginPage() {
-  const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuthStore(); // <-- 2. USE the login function from our store
   const navigate = useNavigate();
   const location = useLocation();
@@ -32,15 +25,13 @@ export default function AdminLoginPage() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
     setError, // Use setError from react-hook-form
-  } = useForm<LoginForm>({
-    resolver: zodResolver(loginSchema),
+  } = useForm<SignInData>({
+    resolver: zodResolver(signInSchema),
   });
 
-  const onSubmit = async (data: LoginForm) => {
-    setIsLoading(true);
-
+  const onSubmit = async (data: SignInData) => {
     try {
       // --- 3. CALL the real login function from the store ---
       await login(data.email, data.password);
@@ -54,14 +45,11 @@ export default function AdminLoginPage() {
         // If the user is not an admin, log them out and show an error
         useAuthStore.getState().logout();
         setError('root.serverError', { type: 'manual', message: 'Access denied. Not an admin user.' });
-        toast.error('Access denied. Not an admin user.');
       }
-    } catch (error: any) {
-      // The API or store will throw an error for invalid credentials
-      setError('root.serverError', { type: 'manual', message: error.message });
-      toast.error(error.message || 'An error occurred during login.');
-    } finally {
-      setIsLoading(false);
+    } catch (error) {
+      setError('root.serverError', {
+        message: error instanceof Error ? error.message : 'Unable to sign in. Please try again.',
+      });
     }
   };
 
@@ -81,26 +69,26 @@ export default function AdminLoginPage() {
         </CardHeader>
 
         <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="email">Email Address</Label>
-              <Input id="email" type="email" {...register('email')} placeholder="admin@example.com" />
-              {errors.email && <p className="text-sm text-red-600">{errors.email.message}</p>}
+              <Input id="email" type="email" {...register('email')} {...fieldErrorProps('email', errors.email?.message)} placeholder="admin@example.com" />
+              <FieldError fieldId="email" message={errors.email?.message} />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" {...register('password')} placeholder="Enter your password" />
-              {errors.password && <p className="text-sm text-red-600">{errors.password.message}</p>}
+              <Input id="password" type="password" {...register('password')} {...fieldErrorProps('password', errors.password?.message)} placeholder="Enter your password" />
+              <FieldError fieldId="password" message={errors.password?.message} />
             </div>
 
             {/* Display root server errors */}
             {errors.root?.serverError && (
-              <p className="text-sm text-red-600 text-center">{errors.root.serverError.message}</p>
+              <Alert variant="destructive">{errors.root.serverError.message}</Alert>
             )}
 
-            <Button type="submit" disabled={isLoading} className="w-full bg-orange-500 hover:bg-orange-600">
-              {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Signing in...</> : 'Sign In'}
+            <Button type="submit" disabled={isSubmitting} className="w-full bg-orange-500 hover:bg-orange-600">
+              {isSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Signing in...</> : 'Sign In'}
             </Button>
           </form>
         </CardContent>

@@ -1,6 +1,7 @@
 // ----------------- START OF FINAL CheckoutForm.tsx -----------------
 import { useState } from 'react';
 import { useStripe, useElements, PaymentElement } from '@stripe/react-stripe-js';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 
@@ -47,12 +48,14 @@ export default function CheckoutForm() {
           setMessage(error.message || 'The payment form could not load. Please refresh to try again.');
         }}
       />
+      {!isReady && !message && <p role="status" className="text-sm">Loading the payment form…</p>}
       <Button type="submit" disabled={isLoading || !stripe || !elements || !isReady} id="submit" className="w-full">
         <span id="button-text">
-          {isLoading ? <Loader2 className="animate-spin" /> : 'Pay now'}
+          {isLoading && <Loader2 aria-hidden="true" className="inline animate-spin" />}
+          {isLoading ? 'Confirming payment…' : 'Pay now'}
         </span>
       </Button>
-      {message && <div role="alert" id="payment-message" className="text-red-500 text-sm">{message}</div>}
+      {message && <Alert variant="destructive" id="payment-message">{message}</Alert>}
     </form>
   );
 }

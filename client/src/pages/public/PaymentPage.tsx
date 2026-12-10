@@ -9,10 +9,11 @@ import CheckoutForm from '@/components/public/CheckoutForm';
 import { useCartStore } from '@/store/cartStore';
 import { useAuthStore } from '@/store/authStore';
 import axios from 'axios';
-import { LoadingPage } from '@/components/shared/LoadingPage';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
+import { Link } from 'react-router-dom';
 import { CreditCard } from 'lucide-react';
 import { DummyCard } from '@/components/public/DummyCard';  // <-- Correct import
 
@@ -33,6 +34,14 @@ export default function PaymentPage() {
   const [showDummyCard, setShowDummyCard] = useState(false);
 
   useEffect(() => {
+    if (!stripePromise) return;
+    const showLoadError = () => setPaymentError('Stripe could not load. Refresh the page to try again.');
+    void stripePromise.then((instance) => {
+      if (!instance) showLoadError();
+    }, showLoadError);
+  }, []);
+
+  useEffect(() => {
     if (!stripePromise || !hasHydrated || !token || totalItems === 0) return;
 
     const controller = new AbortController();
@@ -43,7 +52,12 @@ export default function PaymentPage() {
       { amount: Math.round(finalTotal * 100) },
       { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal }
     ).then(({ data }) => {
-      if (!controller.signal.aborted) setClientSecret(data.clientSecret);
+      if (controller.signal.aborted) return;
+      if (typeof data?.clientSecret !== 'string' || !data.clientSecret.trim()) {
+        setPaymentError('No payment session was returned. Return to your cart and try again.');
+        return;
+      }
+      setClientSecret(data.clientSecret);
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       setPaymentError(axios.isAxiosError(error) && error.response?.status === 503
@@ -85,15 +99,16 @@ export default function PaymentPage() {
         <div>
           <h2 className="text-2xl font-semibold mb-4">Payment Details</h2>
           {checkoutMessage ? (
-            <p role="status">{checkoutMessage}</p>
+            <div className="space-y-3">
+              <Alert variant="destructive">{checkoutMessage}</Alert>
+              <Button asChild variant="outline"><Link to="/cart">Return to Cart</Link></Button>
+            </div>
           ) : clientSecret ? (
             <Elements options={options} stripe={stripePromise} key={clientSecret}>
               <CheckoutForm />
             </Elements>
           ) : (
-            <div className="flex items-center justify-center p-8 border rounded-lg h-[150px]">
-              <LoadingPage />
-            </div>
+            <p role="status" className="rounded-lg border p-6 text-sm">Preparing your payment…</p>
           )}
           <div className="mt-6 flex items-center justify-center gap-2">
             <p className="text-sm text-muted-foreground">Need a test card?</p>

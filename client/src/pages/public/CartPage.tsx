@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { ShoppingBag, ArrowLeft, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -89,7 +90,10 @@ export default function CartPage() {
           <div className="mt-6 pt-6 border-t">
             <Button
               variant="outline"
-              onClick={clearCart}
+              onClick={() => {
+                clearCart();
+                toast.success('Cart cleared.');
+              }}
               className="text-red-600 hover:text-red-700 hover:bg-red-50"
             >
               Clear Cart

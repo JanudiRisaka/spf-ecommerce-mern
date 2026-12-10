@@ -7,13 +7,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2, Save, Eye, EyeOff } from 'lucide-react';
 import { User, UpdateUserData, PasswordChangeData } from '@/types';
 import { toast } from 'sonner';
+import { Alert } from '@/components/ui/alert';
+import { FieldError, fieldErrorProps } from '@/components/shared/FieldError';
+import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { onChangePassword } from '@/api/userApi';
 import { useAuthStore } from '@/store/authStore';
 
 interface AccountSettingsProps {
   user: User;
   onUpdateUser: (data: UpdateUserData) => Promise<void>;
-  onChangePassword: (data: PasswordChangeData) => Promise<void>; // ✅ Add this line
 }
 
 export function AccountSettings({ user, onUpdateUser }: AccountSettingsProps) {
@@ -32,11 +34,13 @@ export function AccountSettings({ user, onUpdateUser }: AccountSettingsProps) {
   });
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [profileError, setProfileError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
 
   const validateProfileData = () => {
     const newErrors: Record<string, string> = {};
     if (!profileData.name.trim()) newErrors.name = 'Name is required';
-    if (!profileData.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileData.email)) {
+    if (!profileData.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileData.email.trim())) {
       newErrors.email = 'A valid email is required';
     }
     setErrors(newErrors);
@@ -47,20 +51,22 @@ export function AccountSettings({ user, onUpdateUser }: AccountSettingsProps) {
     const newErrors: Record<string, string> = {};
     if (!passwordData.currentPassword) newErrors.currentPassword = 'Current password is required';
     if (passwordData.newPassword.length < 8) newErrors.newPassword = 'New password must be at least 8 characters';
-    if (passwordData.newPassword !== confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
+    if (!confirmPassword) newErrors.confirmPassword = 'Confirm your new password.';
+    else if (passwordData.newPassword !== confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setProfileError('');
     if (!validateProfileData()) return;
     setIsLoading(true);
     try {
-      await onUpdateUser(profileData);
+      await onUpdateUser({ name: profileData.name.trim(), email: profileData.email.trim() });
       toast.success('Profile updated successfully!');
-    } catch {
-      toast.error('Failed to update profile');
+    } catch (error) {
+      setProfileError(requestErrorMessage(error, 'Your profile could not be updated. Please try again.'));
     } finally {
       setIsLoading(false);
     }
@@ -68,15 +74,22 @@ export function AccountSettings({ user, onUpdateUser }: AccountSettingsProps) {
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPasswordError('');
     if (!validatePasswordData()) return;
     setIsLoading(true);
     try {
-      await onChangePassword(passwordData, token!);
+      if (!token) throw new Error('Your session expired. Sign in again to change your password.');
+      await onChangePassword(passwordData, token);
       setPasswordData({ currentPassword: '', newPassword: '' });
       setConfirmPassword('');
       toast.success('Password changed successfully!');
-    } catch (error: any) {
-      toast.error(error?.message || 'Failed to change password.');
+    } catch (error) {
+      const message = requestErrorMessage(error, 'Your password could not be changed. Please try again.');
+      if (message === 'Current password is incorrect') {
+        setErrors({ currentPassword: message });
+      } else {
+        setPasswordError(message);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -97,26 +110,29 @@ export function AccountSettings({ user, onUpdateUser }: AccountSettingsProps) {
 
           {/* Profile Tab */}
           <TabsContent value="profile">
-            <form onSubmit={handleProfileSubmit} className="space-y-4">
+            <form noValidate onSubmit={handleProfileSubmit} className="space-y-4">
+              {profileError && <Alert variant="destructive">{profileError}</Alert>}
               <div className="space-y-2">
                 <Label htmlFor="name">Full Name</Label>
                 <Input
                   id="name"
+                  {...fieldErrorProps('name', errors.name)}
                   type="text"
                   value={profileData.name}
                   onChange={(e) => setProfileData({ ...profileData, name: e.target.value })}
                 />
-                {errors.name && <p className="text-sm text-red-500">{errors.name}</p>}
+                <FieldError fieldId="name" message={errors.name} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email Address</Label>
                 <Input
                   id="email"
+                  {...fieldErrorProps('email', errors.email)}
                   type="email"
                   value={profileData.email}
                   onChange={(e) => setProfileData({ ...profileData, email: e.target.value })}
                 />
-                {errors.email && <p className="text-sm text-red-500">{errors.email}</p>}
+                <FieldError fieldId="email" message={errors.email} />
               </div>
               <Button type="submit" disabled={isLoading}>
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
@@ -127,12 +143,14 @@ export function AccountSettings({ user, onUpdateUser }: AccountSettingsProps) {
 
           {/* Password Tab */}
           <TabsContent value="password">
-            <form onSubmit={handlePasswordSubmit} className="space-y-4">
+            <form noValidate onSubmit={handlePasswordSubmit} className="space-y-4">
+              {passwordError && <Alert variant="destructive">{passwordError}</Alert>}
               <div className="space-y-2">
                 <Label htmlFor="currentPassword">Current Password</Label>
                 <div className="relative">
                   <Input
                     id="currentPassword"
+                    {...fieldErrorProps('currentPassword', errors.currentPassword)}
                     type={showPassword ? 'text' : 'password'}
                     value={passwordData.currentPassword}
                     onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
@@ -147,27 +165,29 @@ export function AccountSettings({ user, onUpdateUser }: AccountSettingsProps) {
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </Button>
                 </div>
-                {errors.currentPassword && <p className="text-sm text-red-500">{errors.currentPassword}</p>}
+                <FieldError fieldId="currentPassword" message={errors.currentPassword} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="newPassword">New Password</Label>
                 <Input
                   id="newPassword"
+                  {...fieldErrorProps('newPassword', errors.newPassword)}
                   type="password"
                   value={passwordData.newPassword}
                   onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
                 />
-                {errors.newPassword && <p className="text-sm text-red-500">{errors.newPassword}</p>}
+                <FieldError fieldId="newPassword" message={errors.newPassword} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="confirmPassword">Confirm New Password</Label>
                 <Input
                   id="confirmPassword"
+                  {...fieldErrorProps('confirmPassword', errors.confirmPassword)}
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                 />
-                {errors.confirmPassword && <p className="text-sm text-red-500">{errors.confirmPassword}</p>}
+                <FieldError fieldId="confirmPassword" message={errors.confirmPassword} />
               </div>
               <Button type="submit" disabled={isLoading}>
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}

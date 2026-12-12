@@ -2,6 +2,8 @@
 
 Use a dedicated demo database and follow the [student setup](../docs/STUDENT-GUIDE.md) for the sample product and accounts.
 
+For route paths and access requirements, see the [API reference](../docs/API-REFERENCE.md).
+
 | Document | Use |
 | --- | --- |
 | [Test strategy](00_test_strategy/test-strategy.md) | Scope, priority, setup, and evidence |

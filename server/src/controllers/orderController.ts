@@ -135,6 +135,8 @@ export const createOrder = async (req: Request, res: Response): Promise<Response
     res.status(201).json({ success: true, order: createdOrder });
 
     // 8. Asynchronously send the confirmation email in the background.
+    if (!process.env.SMTP_USER || !process.env.SMTP_PASS || !process.env.SENDER_EMAIL) return;
+
     try {
       const mailOptions = {
         from: `"Shakthi Picture Framing" <${process.env.SENDER_EMAIL}>`,

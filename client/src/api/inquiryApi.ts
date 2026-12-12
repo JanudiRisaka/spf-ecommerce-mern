@@ -1,3 +1,5 @@
+import { requestErrorMessage } from '@/lib/requestErrorMessage';
+import { apiUrl } from '@/lib/api';
 // client/src/api/inquiryApi.ts
 import axios from 'axios';
 import { IInquiry } from '@/types';
@@ -10,14 +12,14 @@ export interface InquiryFormData {
   message: string;
 }
 
-const API_URL = '/api/v1/inquiries';
+const API_URL = apiUrl('/api/v1/inquiries');
 
 // --- 1. Public: Submit new inquiry (no token required) ---
 export const submitInquiry = async (inquiryData: InquiryFormData): Promise<void> => {
   try {
     await axios.post(API_URL, inquiryData);
-  } catch (error: any) {
-    throw new Error(error.response?.data?.message || 'Failed to submit inquiry.');
+  } catch (error) {
+    throw new Error(requestErrorMessage(error, 'Your inquiry could not be sent. Please try again.'));
   }
 };
 

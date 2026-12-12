@@ -5,9 +5,10 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import { getMyProfile, updateMyProfile } from '@/api/userApi';
 import { getMyOrders } from '@/api/orderApi'; // Correctly importing the new function
-import { UpdateUserData, PasswordChangeData, IOrder } from '@/types'; // Removed unused 'User' import
+import { UpdateUserData, IOrder } from '@/types'; // Removed unused 'User' import
 
-import { Toaster, toast } from 'sonner';
+import { toast } from 'sonner';
+import { Alert } from '@/components/ui/alert';
 import { LoadingPage } from '@/components/shared/LoadingPage';
 // --- FIX: Use named imports for all components ---
 import { ProfileHeader } from '@/components/profile/ProfileHeader';
@@ -17,68 +18,49 @@ import { AccountManagement } from '@/components/profile/AccountManagement'; // C
 import { deleteMyAccount  } from '@/api/userApi';
 
 export default function UserProfilePage() {
-  const { user, token, setUser, isLoggedIn } = useAuthStore();
-  const [orders, setOrders] = useState<IOrder[]>([]);
+  const { user, token, setUser, isLoggedIn, _hasHydrated } = useAuthStore();
+  const [orders, setOrders] = useState<IOrder[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
-    const loadInitialData = async () => {
-      if (!isLoggedIn || !token) {
-        toast.error("Please log in to view your profile.");
-        navigate('/auth/login');
-        return;
-      }
-      try {
-        const [profileData, orderData] = await Promise.all([
-          getMyProfile(token),
-          getMyOrders(token)
-        ]);
+    if (!_hasHydrated) return;
+    if (!isLoggedIn || !token) {
+      toast.error('Please sign in to view your profile.', { id: 'profile-sign-in' });
+      navigate('/auth/login');
+      return;
+    }
 
-        setUser(profileData);
-        setOrders(orderData);
-      } catch (error) {
-        console.error("Failed to load user data:", error);
-        toast.error("Failed to load your data. Please try again.");
-      } finally {
-        setIsLoading(false);
+    let active = true;
+    setIsLoading(true);
+    setLoadError('');
+    setOrders(null);
+    Promise.allSettled([getMyProfile(token), getMyOrders(token)]).then(([profile, orderHistory]) => {
+      if (!active) return;
+      if (profile.status === 'fulfilled') setUser(profile.value);
+      if (orderHistory.status === 'fulfilled') setOrders(orderHistory.value);
+      if (profile.status === 'rejected' || orderHistory.status === 'rejected') {
+        setLoadError('Some account details could not be loaded. Refresh the page to try again.');
       }
-    };
+      setIsLoading(false);
+    });
 
-    loadInitialData();
-  }, [token, setUser, navigate]);
+    return () => { active = false; };
+  }, [_hasHydrated, isLoggedIn, token, setUser, navigate]);
 
   const handleUpdateUser = async (data: UpdateUserData): Promise<void> => {
-    if (!token) throw new Error("Authentication error");
-    try {
-      const updatedUser = await updateMyProfile(data, token);
-      setUser(updatedUser);
-      toast.success('Profile updated successfully!');
-    } catch (error) {
-      toast.error('Failed to update profile. Please try again.');
-      throw error;
-    }
+    if (!token) throw new Error('Your session expired. Sign in again to save your profile.');
+    const updatedUser = await updateMyProfile(data, token);
+    setUser(updatedUser);
   };
 
-  // Handler stubs for future implementation
-  const handleChangePassword = async (data: PasswordChangeData): Promise<void> => { console.log(data); };
-
   const handleDeleteAccount = async (): Promise<void> => {
-  if (!token) {
-    toast.error("You must be logged in to delete your account.");
-    return;
-  }
-
-  try {
-    await deleteMyAccount(token); // ✅ NOW THIS IS CORRECT
-    toast.success("Your account has been deleted.");
+    if (!token) throw new Error('Sign in again to delete your account.');
+    await deleteMyAccount(token);
     useAuthStore.getState().logout();
     navigate('/');
-  } catch (error) {
-    console.error("Account deletion failed:", error);
-    toast.error("Failed to delete your account.");
-  }
-};
+  };
 
   const handleExportData = async (): Promise<void> => { console.log("Exporting data..."); };
 
@@ -89,7 +71,7 @@ export default function UserProfilePage() {
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-lg text-red-600">Could not load profile. Please log in.</p>
+        <p role="alert" className="text-lg text-red-700">{loadError || 'Could not load your profile. Please sign in again.'}</p>
       </div>
     );
   }
@@ -102,20 +84,19 @@ export default function UserProfilePage() {
           <p className="text-gray-600">Manage your profile, orders, and settings.</p>
         </div>
         <div className="space-y-10">
+          {loadError && <Alert variant="destructive">{loadError}</Alert>}
           <ProfileHeader user={user} />
           <AccountSettings
             user={user}
             onUpdateUser={handleUpdateUser}
-            onChangePassword={handleChangePassword}
           />
-          <OrderHistory orders={orders} />
+          {orders && <OrderHistory orders={orders} />}
           <AccountManagement
             onDeleteAccount={handleDeleteAccount}
             onExportData={handleExportData}
           />
         </div>
       </div>
-      <Toaster richColors position="top-right" />
     </div>
   );
 }

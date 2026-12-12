@@ -16,7 +16,7 @@ export function ImageUploader({ files, setFiles }: ImageUploaderProps) {
     setFiles([...files, ...acceptedFiles]);
   }, [files, setFiles]);
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+  const { getRootProps, getInputProps, isDragActive, fileRejections } = useDropzone({
     onDrop,
     accept: {
       'image/jpeg': [],
@@ -49,6 +49,11 @@ export function ImageUploader({ files, setFiles }: ImageUploaderProps) {
           </>
         )}
       </div>
+      {fileRejections.length > 0 && (
+        <p role="alert" className="mt-2 text-sm text-red-700">
+          Some files could not be added. Choose JPG, PNG, or WebP images.
+        </p>
+      )}
 
       {/* Image Previews */}
       {files.length > 0 && (

@@ -1,3 +1,7 @@
+# Manual test cases
+
+Use the [student walkthrough](../../docs/STUDENT-GUIDE.md) to prepare demo data. The results below are expectations to check during a run.
+
 TC_ID: TC_GEN_01
 Title: Verify application loads successfully
 Precondition: Application is running
@@ -44,7 +48,7 @@ Type: Edge Case
 
 TC_ID: TC_CART_01
 Title: Verify user can add product to cart
-Precondition: Product exists
+Precondition: An in-stock demo product exists and the customer is signed in
 Steps:
 1. Open product page
 2. Click "Add to Cart"
@@ -90,7 +94,7 @@ Type: Negative
 
 TC_ID: TC_PROD_03
 Title: Verify product details page displays correct information
-Precondition: Product exists
+Precondition: An in-stock demo product exists and the customer is signed in
 Steps:
 1. Click on a product from product list
 Expected Result:
@@ -134,7 +138,7 @@ Type: Functional
 
 TC_ID: TC_SEARCH_01
 Title: Verify product search with special characters
-Precondition: Search feature available
+Precondition: A search field is present on the page (otherwise mark the case not applicable)
 Steps:
 1. Enter special characters in search field
 Expected Result:
@@ -145,7 +149,7 @@ Type: Negative
 
 TC_ID: TC_SEARCH_02
 Title: Verify product search is case-insensitive
-Precondition: Search feature available
+Precondition: A search field is present on the page (otherwise mark the case not applicable)
 Steps:
 1. Search using uppercase and lowercase inputs
 Expected Result:
@@ -229,3 +233,17 @@ Expected Result:
 - Navigation behaves correctly without errors
 Priority: Low
 Type: Usability
+
+## Feedback regression checks
+
+| ID | What to do | Expected |
+| --- | --- | --- |
+| TC_CONTACT_01 | Submit an empty inquiry, then use an invalid email. | Red errors appear next to the affected fields. |
+| TC_CONTACT_02 | Submit a valid inquiry and check it in the admin area. | The contact page shows green confirmation, clears the fields, and the inquiry appears in Admin. |
+| TC_CONTACT_03 | Stop the local API after opening Contact, then submit valid sample data. | The error is red and the entered values remain available to retry. |
+| TC_AUTH_01 | Submit the login form empty, then enter valid-format credentials with the wrong password. | Empty fields are marked and the rejected login shows a red error. |
+| TC_ADMIN_01 | Try admin sign-in with a customer account, then with an admin account. | The customer sees a red access-denied message. The admin sees green confirmation and reaches the dashboard. |
+| TC_CART_05 | Add an in-stock item, remove it, then add another item and clear the cart. | Green notifications confirm each action and the cart reflects the changes. |
+| TC_SHIP_01 | Submit a blank shipping form, then enter a valid address. | Missing fields get red errors. A valid address shows green confirmation and continues to payment. |
+| TC_PROFILE_01 | Save a malformed email, then correct it and save again. | The email field shows a red error, then a valid update shows green confirmation. |
+| TC_PAY_01 | With matching Stripe test keys, try a declined test card followed by a successful test card in a fresh checkout. | A decline shows an error. A successful order shows green confirmation with an order ID. |

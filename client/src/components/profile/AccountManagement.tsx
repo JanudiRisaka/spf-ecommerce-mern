@@ -1,3 +1,4 @@
+import { requestErrorMessage } from '@/lib/requestErrorMessage';
 // ----------------- START OF FINAL AccountManagement.tsx -----------------
 
 import { useState } from 'react';
@@ -20,6 +21,7 @@ interface AccountManagementProps {
 export function AccountManagement({ onDeleteAccount }: AccountManagementProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [deleteError, setDeleteError] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const handleDeleteAccount = async () => {
@@ -28,6 +30,7 @@ export function AccountManagement({ onDeleteAccount }: AccountManagementProps) {
       return;
     }
 
+    setDeleteError('');
     setIsDeleting(true);
     try {
       await onDeleteAccount();
@@ -35,7 +38,7 @@ export function AccountManagement({ onDeleteAccount }: AccountManagementProps) {
       setIsDialogOpen(false);
       // The parent component (UserProfilePage) will handle the actual logout and redirect.
     } catch (error) {
-      toast.error('Failed to delete account');
+      setDeleteError(requestErrorMessage(error, 'Your account could not be deleted. Please try again.'));
     } finally {
       setIsDeleting(false);
     }
@@ -75,7 +78,7 @@ export function AccountManagement({ onDeleteAccount }: AccountManagementProps) {
             <DialogTrigger asChild>
               <Button
                 variant="destructive"
-                onClick={() => setDeleteConfirmation('')}
+                onClick={() => { setDeleteConfirmation(''); setDeleteError(''); }}
               >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Delete My Account
@@ -105,6 +108,7 @@ export function AccountManagement({ onDeleteAccount }: AccountManagementProps) {
                   />
                 </div>
               </div>
+              {deleteError && <Alert variant="destructive">{deleteError}</Alert>}
               <DialogFooter className="flex gap-2">
                 <Button variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isDeleting}>
                   Cancel

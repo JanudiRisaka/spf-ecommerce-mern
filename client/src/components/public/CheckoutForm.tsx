@@ -1,6 +1,7 @@
 // ----------------- START OF FINAL CheckoutForm.tsx -----------------
 import { useState } from 'react';
 import { useStripe, useElements, PaymentElement } from '@stripe/react-stripe-js';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 
@@ -9,43 +10,52 @@ export default function CheckoutForm() {
   const elements = useElements();
 
   const [message, setMessage] = useState<string | null>(null);
+  const [isReady, setIsReady] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!stripe || !elements) return;
+    if (!stripe || !elements || !isReady || isLoading) return;
 
+    setMessage(null);
     setIsLoading(true);
 
-    const { error } = await stripe.confirmPayment({
-      elements,
-      confirmParams: {
-        // --- THIS IS THE CRITICAL PART ---
-        // This is the URL on YOUR site where Stripe will redirect the user after they authorize the payment.
-        return_url: `${window.location.origin}/order/complete`,
-      },
-    });
-
-    // This code will only be reached if there's an immediate error (e.g., invalid card number).
-    // Otherwise, the user is redirected to Stripe's page.
-    if (error.type === "card_error" || error.type === "validation_error") {
-      setMessage(error.message || 'An unexpected error occurred.');
-    } else {
-      setMessage("An unexpected error occurred.");
+    try {
+      const { error } = await stripe.confirmPayment({
+        elements,
+        confirmParams: { return_url: `${window.location.origin}/order/complete` },
+      });
+      if (error) {
+        setMessage(error.message || 'Payment could not be confirmed. Please try again.');
+      }
+    } catch {
+      setMessage('Payment could not be confirmed. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
   };
 
   return (
     <form id="payment-form" onSubmit={handleSubmit} className="space-y-6">
-      <PaymentElement id="payment-element" />
-      <Button disabled={isLoading || !stripe || !elements} id="submit" className="w-full">
+      <PaymentElement
+        id="payment-element"
+        onReady={() => {
+          setIsReady(true);
+          setMessage(null);
+        }}
+        onLoadError={({ error }) => {
+          setIsReady(false);
+          setMessage(error.message || 'The payment form could not load. Please refresh to try again.');
+        }}
+      />
+      {!isReady && !message && <p role="status" className="text-sm">Loading the payment form…</p>}
+      <Button type="submit" disabled={isLoading || !stripe || !elements || !isReady} id="submit" className="w-full">
         <span id="button-text">
-          {isLoading ? <Loader2 className="animate-spin" /> : "Pay now"}
+          {isLoading && <Loader2 aria-hidden="true" className="inline animate-spin" />}
+          {isLoading ? 'Confirming payment…' : 'Pay now'}
         </span>
       </Button>
-      {message && <div id="payment-message" className="text-red-500 text-sm">{message}</div>}
+      {message && <Alert variant="destructive" id="payment-message">{message}</Alert>}
     </form>
   );
 }

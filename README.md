@@ -36,6 +36,7 @@ Run `npm --prefix server run dev` in one terminal and `npm --prefix client run d
 | Students | [Run and explore a demo](docs/STUDENT-GUIDE.md) |
 | Recruiters | [Portfolio walkthrough and code samples](docs/PORTFOLIO.md) |
 | Maintainers | [Build, configuration, and release checks](docs/MAINTAINER.md) |
+| API users | [Routes, access levels, and local API checks](docs/API-REFERENCE.md) |
 | Testers | [QA strategy, manual tests, and API testing](qa/README.md) |
 
 The storefront, accounts, cart, inquiries, and basic admin walkthrough run without paid-service keys. Checkout uses Stripe test mode. Image uploads, chatbot responses, and order emails use optional services.
